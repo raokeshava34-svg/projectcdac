@@ -1,0 +1,22 @@
+[
+  {
+    "file": "shoe1.jpg",
+    "name": "Red Running Shoe",
+    "category": "footwear"
+  },
+  {
+    "file": "shoe2.jpg",
+    "name": "White Sneaker",
+    "category": "footwear"
+  },
+  {
+    "file": "bag1.jpg",
+    "name": "Leather Handbag",
+    "category": "bags"
+  },
+  {
+    "file": "watch1.jpg",
+    "name": "Analog Wrist Watch",
+    "category": "watches"
+  }
+]

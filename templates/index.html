@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visual Product Search</title>
+<style>
+  body{font-family:system-ui,sans-serif;max-width:900px;margin:30px auto;padding:0 16px;background:#f6f7f9;color:#222}
+  .card{background:#fff;padding:20px;border-radius:12px;box-shadow:0 1px 4px #0001}
+  input,button{padding:10px;margin:6px 0;width:100%;box-sizing:border-box;border:1px solid #ccc;border-radius:8px}
+  button{background:#2f6fed;color:#fff;border:0;cursor:pointer}
+  #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px;margin-top:20px}
+  .item{background:#fff;border-radius:10px;padding:10px;text-align:center;box-shadow:0 1px 4px #0001}
+  .item img{width:100%;height:140px;object-fit:cover;border-radius:8px}
+  #preview{max-height:160px;margin-top:8px;border-radius:8px}
+  small{color:#666}
+  .why{text-align:left;font-size:12px;color:#444;margin-top:6px;border-top:1px solid #eee;padding-top:4px}
+  .why ul{margin:4px 0 0;padding-left:16px}
+</style>
+</head>
+<body>
+<h2>Visual Product Similarity Search</h2>
+<div class="card">
+  <small>Catalogue size: {{ count }} products</small>
+  <label>Upload / capture image</label>
+  <input type="file" id="file" accept="image/*" capture="environment">
+  <label>...or image URL</label>
+  <input type="text" id="url" placeholder="https://example.com/product.jpg" oninput="showUrl()">
+  <label>Text filter (optional, e.g. "shoe")</label>
+  <input type="text" id="text" placeholder="name or category keyword">
+  <button onclick="search()">Find Similar Products</button>
+  <button style="background:#555" onclick="bench()">Run Benchmark</button>
+  <img id="preview" hidden>
+  <p id="info"></p>
+</div>
+<div id="grid"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+$("file").onchange = e => {
+  const f = e.target.files[0];
+  if (f) { $("preview").src = URL.createObjectURL(f); $("preview").hidden = false; }
+};
+
+function showUrl() {
+  const u = $("url").value.trim();
+  if (u) { $("preview").src = u; $("preview").hidden = false; }
+  else { $("preview").hidden = true; }
+}
+
+async function search() {
+  const fd = new FormData();
+  if ($("file").files[0]) fd.append("image", $("file").files[0]);
+  fd.append("url", $("url").value);
+  fd.append("text", $("text").value);
+  fd.append("k", 5);
+  $("info").textContent = "Searching...";
+  const r = await fetch("/search", {method: "POST", body: fd});
+  const d = await r.json();
+  if (!r.ok) { $("info").textContent = d.detail; $("grid").innerHTML = ""; return; }
+  $("info").textContent = `Top ${d.results.length} results in ${d.time_ms} ms (query image is mostly ${d.query_color})`;
+  $("grid").innerHTML = d.results.map(p =>
+    `<div class="item"><img src="${p.image}"><b>${p.name}</b><br><small>${p.category}</small><br>
+     <small>Similarity: ${(p.score * 100).toFixed(1)}%</small>
+     <div class="why"><b>Why?</b><ul>${p.why.map(w => `<li>${w}</li>`).join("")}</ul></div></div>`).join("");
+}
+
+async function bench() {
+  const d = await (await fetch("/benchmark")).json();
+  $("info").textContent = d.detail ||
+    `Catalogue ${d.catalogue_size}: Exact ${d.flat_exact_avg_ms} ms vs HNSW ${d.hnsw_approx_avg_ms} ms per query`;
+}
+</script>
+</body>
+</html>
